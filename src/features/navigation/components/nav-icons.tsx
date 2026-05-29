@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils'
-import type { NavIconKey } from '../config'
+import type { NavIconKey } from '@/constants/app-constants'
 
 const iconClass = 'h-5 w-5 shrink-0'
 

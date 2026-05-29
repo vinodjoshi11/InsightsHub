@@ -42,27 +42,33 @@ function HealthBar({ score }: { score: number }) {
   )
 }
 
+import { AppDialog } from '@/components/shared/AppDialog'
+
 // ─── Column definitions ───────────────────────────────────────────────────────
 
 const COLUMNS: TableColumn<Customer>[] = [
   {
     key: 'name',
     header: 'Name',
+    sortable: true,
     render: (c) => <span className='font-medium text-foreground'>{c.name}</span>
   },
   {
     key: 'company',
     header: 'Company',
+    sortable: true,
     render: (c) => <span className='text-muted-foreground'>{c.company}</span>
   },
   {
     key: 'email',
     header: 'Email',
+    sortable: true,
     render: (c) => <span className='text-muted-foreground'>{c.email}</span>
   },
   {
     key: 'status',
     header: 'Status',
+    sortable: true,
     render: (c) => (
       <Badge className={STATUS_STYLES[c.status]}>{STATUS_LABELS[c.status]}</Badge>
     )
@@ -70,11 +76,13 @@ const COLUMNS: TableColumn<Customer>[] = [
   {
     key: 'healthScore',
     header: 'Health',
+    sortable: true,
     render: (c) => <HealthBar score={c.healthScore} />
   },
   {
     key: 'joinedAt',
     header: 'Joined',
+    sortable: true,
     className: 'tabular-nums',
     render: (c) =>
       new Date(c.joinedAt).toLocaleDateString('en-US', {
@@ -87,17 +95,50 @@ const COLUMNS: TableColumn<Customer>[] = [
 
 // ─── View ─────────────────────────────────────────────────────────────────────
 
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { CustomerForm } from './customer-form'
+
 export function CustomersView() {
   const { data, loading, error, query, setQuery, refetch } = useCustomers()
+  const [isFormOpen, setIsFormOpen] = useState(false)
+
+  const handleSort = (field: string) => {
+    setQuery({
+      sortField: field as any,
+      sortDirection: query.sortField === field && query.sortDirection === 'asc' ? 'desc' : 'asc'
+    })
+  }
 
   return (
     <>
-      <header className='mb-6'>
-        <p className='text-xs font-medium uppercase tracking-widest text-max-teal'>Directory</p>
-        <h1 className='mt-1 text-2xl font-semibold tracking-tight sm:text-3xl'>Customers</h1>
-        <p className='mt-1 text-sm text-muted-foreground'>
-          Search, filter, and manage your customer accounts.
-        </p>
+      <AppDialog 
+        isOpen={isFormOpen} 
+        onOpenChange={setIsFormOpen} 
+        title="Add Customer" 
+        description="Enter the details for the new customer below."
+        footer={<div />} // using custom footer built into form itself
+      >
+        <CustomerForm 
+          onSuccess={() => {
+            setIsFormOpen(false)
+            refetch()
+          }} 
+          onCancel={() => setIsFormOpen(false)} 
+        />
+      </AppDialog>
+
+      <header className='mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4'>
+        <div>
+          <p className='text-xs font-medium uppercase tracking-widest text-max-teal'>Directory</p>
+          <h1 className='mt-1 text-2xl font-semibold tracking-tight sm:text-3xl'>Customers</h1>
+          <p className='mt-1 text-sm text-muted-foreground'>
+            Search, filter, and manage your customer accounts.
+          </p>
+        </div>
+        <Button onClick={() => setIsFormOpen(true)} className='bg-max-teal hover:bg-max-teal-light text-white w-full sm:w-auto'>
+          Add Customer
+        </Button>
       </header>
 
       <div className='space-y-4'>
@@ -127,6 +168,9 @@ export function CustomersView() {
               rows={data.items}
               rowKey={(c) => c.id}
               emptyMessage='No customers match your filters'
+              sortField={query.sortField}
+              sortDirection={query.sortDirection}
+              onSort={handleSort}
             />
             <TablePagination
               page={data.page}

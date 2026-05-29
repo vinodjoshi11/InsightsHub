@@ -17,7 +17,8 @@ const DEFAULT_QUERY: CustomerListQuery = {
   search: '',
   status: 'all',
   page: 1,
-  pageSize: 10
+  pageSize: 10,
+  sortDirection: 'asc'
 }
 
 export function useCustomers(): UseCustomersResult {

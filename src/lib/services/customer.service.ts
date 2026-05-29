@@ -1,24 +1,38 @@
-import type { CustomerListQuery, CustomerListResponse } from '@/lib/dtos/customer.dto'
+import type { CustomerListQuery, CustomerListResponse, CustomerCreate, Customer } from '@/lib/dtos/customer.dto'
 
-const MOCK_CUSTOMERS = [
-  { id: '1', name: 'Alice Johnson', email: 'alice@acmecorp.com', company: 'Acme Corp', status: 'active' as const, healthScore: 92, joinedAt: '2023-01-15' },
-  { id: '2', name: 'Bob Martinez', email: 'bob@globex.com', company: 'Globex LLC', status: 'at-risk' as const, healthScore: 41, joinedAt: '2022-11-03' },
-  { id: '3', name: 'Carol White', email: 'carol@initech.com', company: 'Initech', status: 'active' as const, healthScore: 78, joinedAt: '2023-04-22' },
-  { id: '4', name: 'David Kim', email: 'david@umbrella.com', company: 'Umbrella Co', status: 'inactive' as const, healthScore: 55, joinedAt: '2022-08-10' },
-  { id: '5', name: 'Eva Chen', email: 'eva@stark.com', company: 'Stark Industries', status: 'active' as const, healthScore: 88, joinedAt: '2023-06-01' },
-  { id: '6', name: 'Frank Lee', email: 'frank@wayne.com', company: 'Wayne Enterprises', status: 'active' as const, healthScore: 95, joinedAt: '2021-12-20' },
-  { id: '7', name: 'Grace Park', email: 'grace@oscorp.com', company: 'Oscorp', status: 'at-risk' as const, healthScore: 33, joinedAt: '2023-02-14' },
-  { id: '8', name: 'Henry Brown', email: 'henry@cyberdyne.com', company: 'Cyberdyne', status: 'inactive' as const, healthScore: 60, joinedAt: '2022-05-30' },
-  { id: '9', name: 'Iris Patel', email: 'iris@weyland.com', company: 'Weyland Corp', status: 'active' as const, healthScore: 81, joinedAt: '2023-07-18' },
-  { id: '10', name: 'James Wilson', email: 'james@soylent.com', company: 'Soylent Corp', status: 'at-risk' as const, healthScore: 47, joinedAt: '2022-09-05' },
-  { id: '11', name: 'Karen Scott', email: 'karen@tyrell.com', company: 'Tyrell Corp', status: 'active' as const, healthScore: 74, joinedAt: '2023-03-11' },
-  { id: '12', name: 'Leo Turner', email: 'leo@nakatomi.com', company: 'Nakatomi Corp', status: 'inactive' as const, healthScore: 52, joinedAt: '2022-07-25' }
-]
+const firstNames = ['Alice', 'Bob', 'Carol', 'David', 'Eva', 'Frank', 'Grace', 'Henry', 'Iris', 'James', 'Karen', 'Leo', 'Mia', 'Noah', 'Olivia', 'Paul', 'Quinn', 'Rachel', 'Sam', 'Tom', 'Ursula', 'Victor', 'Wendy', 'Xavier', 'Yara', 'Zane']
+const lastNames = ['Johnson', 'Martinez', 'White', 'Kim', 'Chen', 'Lee', 'Park', 'Brown', 'Patel', 'Wilson', 'Scott', 'Turner', 'Adams', 'Baker', 'Carter', 'Davis']
+const companies = ['Acme Corp', 'Globex LLC', 'Initech', 'Umbrella Co', 'Stark Industries', 'Wayne Enterprises', 'Oscorp', 'Cyberdyne', 'Weyland Corp', 'Soylent Corp', 'Tyrell Corp', 'Nakatomi Corp']
+const statuses = ['active', 'inactive', 'at-risk'] as const
+
+import { readDB, writeDB } from '@/lib/utils/db.util'
+
+const DEFAULT_CUSTOMERS: Customer[] = Array.from({ length: 55 }).map((_, i) => ({
+  id: String(i + 1),
+  name: `${firstNames[i % firstNames.length]} ${lastNames[i % lastNames.length]}`,
+  email: `${firstNames[i % firstNames.length].toLowerCase()}@${companies[i % companies.length].replace(/\s/g, '').toLowerCase()}.com`,
+  company: companies[i % companies.length],
+  status: statuses[i % statuses.length],
+  healthScore: Math.floor(Math.random() * 100),
+  joinedAt: new Date(Date.now() - Math.floor(Math.random() * 10000000000)).toISOString()
+}))
+
+export async function createCustomer(data: CustomerCreate): Promise<Customer> {
+  const currentDb = readDB<Customer[]>(DEFAULT_CUSTOMERS)
+  const newCustomer: Customer = {
+    ...data,
+    id: String(Date.now()),
+    joinedAt: new Date().toISOString()
+  }
+  const updatedDb = [newCustomer, ...currentDb]
+  writeDB(updatedDb)
+  return newCustomer
+}
 
 export async function getCustomers(query: CustomerListQuery): Promise<CustomerListResponse> {
-  const { search, status, page, pageSize } = query
+  const { search, status, page, pageSize, sortField, sortDirection } = query
 
-  let filtered = MOCK_CUSTOMERS
+  let filtered = readDB<Customer[]>(DEFAULT_CUSTOMERS)
 
   if (search) {
     const q = search.toLowerCase()
@@ -32,6 +46,22 @@ export async function getCustomers(query: CustomerListQuery): Promise<CustomerLi
 
   if (status && status !== 'all') {
     filtered = filtered.filter((c) => c.status === status)
+  }
+
+  if (sortField) {
+    filtered = [...filtered].sort((a, b) => {
+      const aVal = a[sortField as keyof Customer] ?? ''
+      const bVal = b[sortField as keyof Customer] ?? ''
+      
+      const modifier = sortDirection === 'desc' ? -1 : 1
+      if (typeof aVal === 'string' && typeof bVal === 'string') {
+        return aVal.localeCompare(bVal) * modifier
+      }
+      if (typeof aVal === 'number' && typeof bVal === 'number') {
+        return (aVal - bVal) * modifier
+      }
+      return 0
+    })
   }
 
   const total = filtered.length

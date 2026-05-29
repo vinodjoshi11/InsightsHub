@@ -3,7 +3,7 @@ import { COOKIE_KEYS } from '@/constants/app-constants'
 
 const PUBLIC_PATHS = new Set(['/login'])
 const COOKIE_KEY = COOKIE_KEYS.authSession
-const SECRET_TOKEN = process.env.NEXT_PUBLIC_AUTH_SECRET_TOKEN ?? ''
+const SECRET_TOKEN = process.env.NEXT_PUBLIC_AUTH_SECRET_TOKEN
 
 function isAuthenticated(request: NextRequest): boolean {
   const value = request.cookies.get(COOKIE_KEY)?.value
