@@ -19,7 +19,6 @@ npm run dev
 ```
 
 ## Features
-- Use Case Gallery
-- Stakeholder Management
-- Business Unit Performance Tracking
-- Context-Aware Filtering
+- Create customer
+- customer Listing 
+- Dashbord

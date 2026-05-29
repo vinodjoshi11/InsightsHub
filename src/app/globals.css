@@ -104,3 +104,44 @@
     );
   }
 }
+
+/* ── Dialog ───────────────────────────────────────────────────────────────── */
+
+@keyframes dialog-overlay-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dialog-overlay-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes dialog-content-in  { from { opacity: 0; transform: translate(-50%, -48%) scale(.95); } to   { opacity: 1; transform: translate(-50%, -50%) scale(1);    } }
+@keyframes dialog-content-out { from { opacity: 1; transform: translate(-50%, -50%) scale(1);    } to   { opacity: 0; transform: translate(-50%, -48%) scale(.95); } }
+
+.app-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.8);
+}
+.app-dialog-overlay[data-state="open"]   { animation: dialog-overlay-in  200ms ease; }
+.app-dialog-overlay[data-state="closed"] { animation: dialog-overlay-out 200ms ease; }
+
+.app-dialog-content {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 50;
+  display: grid;
+  width: 100%; 
+  max-height: 90vh;
+  overflow-y: auto;
+  gap: 1rem;
+  border: 1px solid var(--border);
+  background: var(--card);
+  padding: 1.5rem;
+  box-shadow: 0 10px 40px rgba(0,0,0,.2);
+  border-radius: 0.75rem;
+}
+.app-dialog-content--wide {
+  max-width: 56rem;
+}
+.app-dialog-content[data-state="open"]   { animation: dialog-content-in  200ms ease; }
+.app-dialog-content[data-state="closed"] { animation: dialog-content-out 200ms ease; }
+
+

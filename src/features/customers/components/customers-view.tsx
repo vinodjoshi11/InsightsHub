@@ -117,7 +117,8 @@ export function CustomersView() {
         onOpenChange={setIsFormOpen} 
         title="Add Customer" 
         description="Enter the details for the new customer below."
-        footer={<div />} // using custom footer built into form itself
+        footer={<div />}
+        className="app-dialog-content--wide"
       >
         <CustomerForm 
           onSuccess={() => {
