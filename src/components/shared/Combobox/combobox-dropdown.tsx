@@ -59,7 +59,7 @@ export function ComboboxDropdown({
     >
       <SearchBox filter={prefixFilter}>
         <SearchBoxInput placeholder={searchPlaceholder} />
-        <SearchBoxList className="max-h-52 overflow-y-auto">
+        <SearchBoxList className="max-h-52 overflow-y-auto overscroll-contain">
           <SearchBoxEmpty>{emptyText}</SearchBoxEmpty>
 
           {/* Clear row */}

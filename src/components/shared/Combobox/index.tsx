@@ -89,7 +89,7 @@ export function Combobox(props: ComboboxProps) {
         />
       )}
 
-      <Popover open={open} onOpenChange={setOpen} modal={false}>
+      <Popover open={open} onOpenChange={setOpen} modal={true}>
         <PopoverTrigger asChild>
           <ComboboxTrigger
             id={id}
