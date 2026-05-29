@@ -1,0 +1,143 @@
+'use client'
+
+import { DataTable, TableFilter, TablePagination, TableSearch, TableToolbar, type TableColumn } from '@/components/shared/DataTable'
+import { PageError } from '@/components/shared/page-state'
+import { TableSkeleton } from '@/components/shared/skeleton'
+import { Badge } from '@/components/ui/badge'
+import { useCustomers } from '@/hooks/use-customers'
+import type { Customer } from '@/lib/dtos/customer.dto'
+
+// ─── Status config ────────────────────────────────────────────────────────────
+
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'All' },
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Inactive' },
+  { value: 'at-risk', label: 'At Risk' }
+]
+
+const STATUS_STYLES: Record<Customer['status'], string> = {
+  active: 'bg-emerald-100 text-emerald-700',
+  inactive: 'bg-muted text-muted-foreground',
+  'at-risk': 'bg-amber-100 text-amber-700'
+}
+
+const STATUS_LABELS: Record<Customer['status'], string> = {
+  active: 'Active',
+  inactive: 'Inactive',
+  'at-risk': 'At Risk'
+}
+
+// ─── Health bar cell ──────────────────────────────────────────────────────────
+
+function HealthBar({ score }: { score: number }) {
+  const color = score >= 75 ? 'bg-emerald-500' : score >= 50 ? 'bg-amber-400' : 'bg-red-400'
+  return (
+    <div className='flex items-center gap-2'>
+      <div className='h-1.5 w-20 overflow-hidden rounded-full bg-muted'>
+        <div className={`h-full rounded-full ${color}`} style={{ width: `${score}%` }} />
+      </div>
+      <span className='tabular-nums text-xs text-muted-foreground'>{score}</span>
+    </div>
+  )
+}
+
+// ─── Column definitions ───────────────────────────────────────────────────────
+
+const COLUMNS: TableColumn<Customer>[] = [
+  {
+    key: 'name',
+    header: 'Name',
+    render: (c) => <span className='font-medium text-foreground'>{c.name}</span>
+  },
+  {
+    key: 'company',
+    header: 'Company',
+    render: (c) => <span className='text-muted-foreground'>{c.company}</span>
+  },
+  {
+    key: 'email',
+    header: 'Email',
+    render: (c) => <span className='text-muted-foreground'>{c.email}</span>
+  },
+  {
+    key: 'status',
+    header: 'Status',
+    render: (c) => (
+      <Badge className={STATUS_STYLES[c.status]}>{STATUS_LABELS[c.status]}</Badge>
+    )
+  },
+  {
+    key: 'healthScore',
+    header: 'Health',
+    render: (c) => <HealthBar score={c.healthScore} />
+  },
+  {
+    key: 'joinedAt',
+    header: 'Joined',
+    className: 'tabular-nums',
+    render: (c) =>
+      new Date(c.joinedAt).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      })
+  }
+]
+
+// ─── View ─────────────────────────────────────────────────────────────────────
+
+export function CustomersView() {
+  const { data, loading, error, query, setQuery, refetch } = useCustomers()
+
+  return (
+    <>
+      <header className='mb-6'>
+        <p className='text-xs font-medium uppercase tracking-widest text-max-teal'>Directory</p>
+        <h1 className='mt-1 text-2xl font-semibold tracking-tight sm:text-3xl'>Customers</h1>
+        <p className='mt-1 text-sm text-muted-foreground'>
+          Search, filter, and manage your customer accounts.
+        </p>
+      </header>
+
+      <div className='space-y-4'>
+        {/* Filters */}
+        <TableToolbar>
+          <TableSearch
+            value={query.search ?? ''}
+            onChange={(v) => setQuery({ search: v })}
+            placeholder='Search name, email, company…'
+          />
+          <TableFilter
+            label='Status'
+            options={STATUS_OPTIONS}
+            value={query.status ?? 'all'}
+            onChange={(v) => setQuery({ status: v as typeof query.status })}
+          />
+        </TableToolbar>
+
+        {/* Table */}
+        {loading && <TableSkeleton rows={10} cols={6} />}
+        {error && <PageError message={error} onRetry={refetch} />}
+
+        {!loading && !error && data && (
+          <>
+            <DataTable
+              columns={COLUMNS}
+              rows={data.items}
+              rowKey={(c) => c.id}
+              emptyMessage='No customers match your filters'
+            />
+            <TablePagination
+              page={data.page}
+              totalPages={data.totalPages}
+              total={data.total}
+              pageSize={data.pageSize}
+              onPageChange={(p) => setQuery({ page: p })}
+            />
+          </>
+        )}
+      </div>
+    </>
+  )
+}
