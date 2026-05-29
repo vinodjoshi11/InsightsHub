@@ -427,6 +427,7 @@ function MenuBar({ editor }: { editor: any }) {
 
 export function RichTextEditor({ value, onChange, placeholder = 'Start typing...', maxLength }: RichTextEditorProps) {
   const editor = useEditor({
+    immediatelyRender: true,
     extensions: [
       StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
       Underline,

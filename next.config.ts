@@ -2,8 +2,6 @@ import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
   // ─── Runtime env passthrough ─────────────────────────────────────────────
-  // NEXT_PUBLIC_* vars are inlined at build time automatically.
-  // Listing them here also makes them available via process.env at runtime.
   env: {
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
@@ -12,13 +10,19 @@ const nextConfig: NextConfig = {
 
   // ─── TypeScript ──────────────────────────────────────────────────────────
   typescript: {
-    // Surface type errors during `next build`
     ignoreBuildErrors: false
   },
 
   // ─── Images ──────────────────────────────────────────────────────────────
   images: {
-    formats: ['image/avif', 'image/webp']
+    formats: ['image/avif', 'image/webp'],
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384]
+  },
+
+  // ─── Package import optimizations ────────────────────────────────────────
+  experimental: {
+    optimizePackageImports: ['@radix-ui/react-*', 'lucide-react']
   },
 
   // ─── Headers ─────────────────────────────────────────────────────────────
@@ -29,15 +33,12 @@ const nextConfig: NextConfig = {
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'X-XSS-Protection', value: '1; mode=block' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          {
-            key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=()'
-          }
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' }
         ]
       },
       {
-        // Cache static assets aggressively — Next.js content-hashes these filenames
         source: '/_next/static/(.*)',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }
@@ -49,11 +50,7 @@ const nextConfig: NextConfig = {
   // ─── Redirects ───────────────────────────────────────────────────────────
   async redirects() {
     return [
-      {
-        source: '/',
-        destination: '/dashboard',
-        permanent: false
-      }
+      { source: '/', destination: '/dashboard', permanent: false }
     ]
   }
 }

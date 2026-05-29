@@ -7,11 +7,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
 import { RichTextEditor } from '@/components/ui/rich-text-editor'
 import { createCustomer } from '@/lib/client/customers.client'
 import type { CustomerCreate } from '@/lib/dtos/customer.dto'
+import { Combobox } from '@/components/shared/Combobox'
 
 interface CustomerFormProps {
   onSuccess: () => void
@@ -21,10 +20,22 @@ interface CustomerFormProps {
 const INTEREST_OPTIONS = ['SaaS', 'Cloud', 'AI', 'Security', 'Fintech']
 const REGIONS = ['North America', 'Europe', 'Asia Pacific', 'Latin America', 'Middle East']
 
+const STATUS_OPTIONS = [
+  { value: 'active', label: 'Active', },
+  { value: 'inactive', label: 'Inactive', },
+  { value: 'at-risk', label: 'At Risk', },
+  { value: 'churned', label: 'Churned', },
+  { value: 'prospect', label: 'Prospect', },
+  { value: 'onboarding', label: 'Onboarding', },
+  { value: 'suspended', label: 'Suspended', },
+  { value: 'trial', label: 'Trial', },
+]
+
+
 export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  
+
   // Form State
   const [name, setName] = useState('')
   const [company, setCompany] = useState('')
@@ -44,7 +55,7 @@ export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
     if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) newErrors.email = 'Valid email is required'
     if (healthScore < 0 || healthScore > 100) newErrors.healthScore = 'Must be between 0 and 100'
     if (!region) newErrors.region = 'Region is required'
-    
+
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
@@ -52,7 +63,7 @@ export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!validate()) {
-      toast.error('Please fix the errors in the form')
+      toast.error('Please fill in all required fields.')
       return
     }
 
@@ -70,7 +81,7 @@ export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
         notes,
         marketingOptIn
       }
-      
+
       await createCustomer(payload)
       toast.success('Customer added successfully!')
       onSuccess()
@@ -82,7 +93,7 @@ export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
   }
 
   const toggleInterest = (i: string) => {
-    setInterests(prev => 
+    setInterests(prev =>
       prev.includes(i) ? prev.filter(x => x !== i) : [...prev, i]
     )
   }
@@ -93,11 +104,11 @@ export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
         {/* Input Text */}
         <div>
           <Label htmlFor="name">Name *</Label>
-          <Input 
-            id="name" 
-            value={name} 
-            onChange={e => setName(e.target.value)} 
-            placeholder="John Doe" 
+          <Input
+            id="name"
+            value={name}
+            onChange={e => setName(e.target.value)}
+            placeholder="John Doe"
           />
           {errors.name && <p className="mt-1 text-sm text-red-500">{errors.name}</p>}
         </div>
@@ -105,11 +116,11 @@ export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
         {/* Input Text */}
         <div>
           <Label htmlFor="company">Company *</Label>
-          <Input 
-            id="company" 
-            value={company} 
-            onChange={e => setCompany(e.target.value)} 
-            placeholder="Acme Corp" 
+          <Input
+            id="company"
+            value={company}
+            onChange={e => setCompany(e.target.value)}
+            placeholder="Acme Corp"
           />
           {errors.company && <p className="mt-1 text-sm text-red-500">{errors.company}</p>}
         </div>
@@ -117,12 +128,12 @@ export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
         {/* Input Email */}
         <div>
           <Label htmlFor="email">Email *</Label>
-          <Input 
-            id="email" 
-            type="email" 
-            value={email} 
-            onChange={e => setEmail(e.target.value)} 
-            placeholder="john@example.com" 
+          <Input
+            id="email"
+            type="email"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            placeholder="john@example.com"
           />
           {errors.email && <p className="mt-1 text-sm text-red-500">{errors.email}</p>}
         </div>
@@ -130,41 +141,39 @@ export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
         {/* Input Number */}
         <div>
           <Label htmlFor="healthScore">Health Score (0-100) *</Label>
-          <Input 
-            id="healthScore" 
-            type="number" 
-            min={0} 
-            max={100} 
-            value={healthScore} 
-            onChange={e => setHealthScore(parseInt(e.target.value) || 0)} 
+          <Input
+            id="healthScore"
+            type="number"
+            min={0}
+            max={100}
+            value={healthScore}
+            onChange={e => setHealthScore(parseInt(e.target.value) || 0)}
           />
           {errors.healthScore && <p className="mt-1 text-sm text-red-500">{errors.healthScore}</p>}
         </div>
 
-        {/* Single Select */}
+        {/* Searchable Status Select */}
         <div>
           <Label htmlFor="status">Status</Label>
-          <Select value={status} onValueChange={(v: any) => setStatus(v)}>
-            <SelectTrigger id="status" className="w-full">
-              <SelectValue placeholder="Select a status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="inactive">Inactive</SelectItem>
-              <SelectItem value="at-risk">At Risk</SelectItem>
-            </SelectContent>
-          </Select>
+          <Combobox
+            id="status"
+            value={status}
+            onChange={(v) => setStatus(v as any)}
+            options={STATUS_OPTIONS}
+            placeholder="Select a status"
+            searchPlaceholder="Search status..."
+          />
         </div>
 
         {/* Dropdown with Search (Searchable Datalist via standard web API) */}
         <div>
           <Label htmlFor="region">Region *</Label>
-          <Input 
-            id="region" 
+          <Input
+            id="region"
             list="regions-list"
-            value={region} 
-            onChange={e => setRegion(e.target.value)} 
-            placeholder="Search or select region..." 
+            value={region}
+            onChange={e => setRegion(e.target.value)}
+            placeholder="Search or select region..."
             autoComplete='off'
           />
           <datalist id="regions-list">
@@ -178,9 +187,9 @@ export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
         {/* Radio Buttons */}
         <div>
           <Label>Preferred Contact Method</Label>
-          <RadioGroup 
-            className="mt-2 space-y-2" 
-            value={contactMethod} 
+          <RadioGroup
+            className="mt-2 space-y-2"
+            value={contactMethod}
             onValueChange={(v: any) => setContactMethod(v)}
           >
             {[
@@ -202,8 +211,8 @@ export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
           <div className="mt-2 space-y-2 max-h-32 overflow-y-auto border border-border rounded-lg p-3">
             {INTEREST_OPTIONS.map(interest => (
               <div key={interest} className="flex items-center gap-2">
-                <Checkbox 
-                  id={`interest-${interest}`} 
+                <Checkbox
+                  id={`interest-${interest}`}
                   checked={interests.includes(interest)}
                   onCheckedChange={() => toggleInterest(interest)}
                 />
@@ -218,18 +227,18 @@ export function CustomerForm({ onSuccess, onCancel }: CustomerFormProps) {
       <div>
         <Label htmlFor="notes">Notes / Details</Label>
         <div className="mt-2">
-          <RichTextEditor 
-            value={notes} 
-            onChange={setNotes} 
-            placeholder="Add detailed formatted notes here..." 
+          <RichTextEditor
+            value={notes}
+            onChange={setNotes}
+            placeholder="Add detailed formatted notes here..."
           />
         </div>
       </div>
 
       {/* Single Checkbox */}
       <div className="flex items-center gap-2 pt-2">
-        <Checkbox 
-          id="marketingOptIn" 
+        <Checkbox
+          id="marketingOptIn"
           checked={marketingOptIn}
           onCheckedChange={(c) => setMarketingOptIn(c as boolean)}
         />
